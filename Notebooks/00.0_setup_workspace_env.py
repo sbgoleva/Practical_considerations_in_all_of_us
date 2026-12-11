@@ -9,6 +9,10 @@ It sets, for the current All of Us Researcher Workbench workspace:
                            environment variable)
     WORKSPACE_DIR          local folder where the workspace bucket is mounted
                            (use for savefig / write_csv, which cannot write gs://)
+    ARTIFACT_REGISTRY_DOCKER_REPO
+                           Google Artifact Registry remote repo for pulling
+                           Docker images on the Workbench (environment variable
+                           only; used by the GWAS notebooks)
 and it starts a wall-clock timer (_NB_START) and prints the machine you are
 running on, so the run can be reported (see Supplementary Table 8).
 
@@ -152,7 +156,6 @@ if len(_bucket_resources) > 1:
           "script to choose a different one.")
 
 WORKSPACE_BUCKET = f"gs://{_bucket_resources[0]['bucketName']}"
-os.environ["WORKSPACE_BUCKET"] = WORKSPACE_BUCKET
 
 # WORKSPACE_CDR
 _bq_resources = [
@@ -183,6 +186,13 @@ if len(_cdr_candidates) > 1:
     print("multiple CDRs attached; using latest:",
           [c[1].split(".")[-1] for c in _cdr_candidates])
 
+# ARTIFACT_REGISTRY_DOCKER_REPO (used by the GWAS notebooks to pull Docker images;
+# see https://support.researchallofus.org/hc/en-us/articles/21179878475028)
+ARTIFACT_REGISTRY_DOCKER_REPO = (
+    "us-central1-docker.pkg.dev/all-of-us-rw-prod/aou-rw-gar-remote-repo-docker-prod"
+)
+os.environ.setdefault("ARTIFACT_REGISTRY_DOCKER_REPO", ARTIFACT_REGISTRY_DOCKER_REPO)
+
 # Environment type and machine details (for reporting)
 ENVIRONMENT = "Dataproc (Spark)" if os.path.isdir("/home/dataproc") else "Standard (Jupyter)"
 
@@ -205,7 +215,8 @@ _machine_disk = _cmd_line(["df", "-h", "/home"], -1)
 # The project ID and bucket name identify the workspace, so they are set but
 # not printed. Only the CDR release ID (e.g., C2025Q4R6) is shown.
 CDR_DATASET_ID = WORKSPACE_CDR.split(".")[-1]
-print("Workspace environment set (GOOGLE_CLOUD_PROJECT, WORKSPACE_BUCKET, WORKSPACE_CDR)")
+print("Workspace environment set (GOOGLE_CLOUD_PROJECT, WORKSPACE_BUCKET, "
+      "WORKSPACE_CDR, ARTIFACT_REGISTRY_DOCKER_REPO)")
 print("  CDR:", CDR_DATASET_ID)
 print("Run record:")
 print("  Notebook start:", _NB_START_STR)
