@@ -156,6 +156,8 @@ if len(_bucket_resources) > 1:
           "script to choose a different one.")
 
 WORKSPACE_BUCKET = f"gs://{_bucket_resources[0]['bucketName']}"
+os.environ["WORKSPACE_BUCKET"] = WORKSPACE_BUCKET
+
 
 # WORKSPACE_CDR
 _bq_resources = [
