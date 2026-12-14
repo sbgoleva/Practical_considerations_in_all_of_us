@@ -42,8 +42,7 @@ flashpca \
 
 # FlashPCA2 PCs have:
 # FID IID PC1 PC2 ... PC30
-#
-# Export the same downstream format used by the previous pipeline:
+# change to 
 # person_id PC1 PC2 ... PC30
 awk '
 BEGIN {
