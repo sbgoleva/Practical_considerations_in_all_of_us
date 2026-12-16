@@ -10,6 +10,10 @@ Practical_considerations_in_all_of_us/
 │   ├── *.ipynb
 │   └── scripts/
 └── External_files/
+    ├── height_prs.tsv
+    ├── high-LD-regions-hg38-GRCh38.bed
+    ├── zip3_population_density_2014_2023.csv
+    └── zip3_year_light_med_heavy_2014_2025.csv
 ```
 ### Notebooks
 Notebooks are numbered in the order their outputs first appear in the manuscript.
@@ -21,15 +25,28 @@ Notebooks are numbered in the order their outputs first appear in the manuscript
 | `03.2_sql_phenotyping_hypothyroidism_v9.ipynb` | Standard | User-written SQL case-control cohort phenotyping algorithm implementation for primary autoimmune hypothyroidism. Contributes to **Figure 3**. |
 | `03.3_within_ancestry_pcs_v9.ipynb` | Standard | Calculates within-ancestry principal components (variant and sample QC, LD pruning, and FlashPCA2) used as GWAS covariates. The compute-intensive steps are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
 | `03.4_gwas_hypothyroidism_v9.ipynb` | Standard | Runs the GWAS for the hypothyroidism phenotype in both Data Explorer and SQL cohorts: ancestry-specific association testing with SAIGE, followed by meta-analysis across ancestries with METAL. Jobs are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
-| `03.4_plot_cohort_comparison_and_gwas_v7.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Manhattan plots, identifying top peaks). Generates the plots used in **Figure 3**. |
+| `03.5_plot_cohort_comparison_and_gwas_v9.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Manhattan plots, identifying top peaks) using gwaslab. Generates the plots used in **Figure 3**. |
 | `04_srWGS_callset_query_v9.ipynb` | **Dataproc (Spark)** | Generates data used in **Table 2** ("*All of Us* Short-Read Whole Genome Sequencing (srWGS) Callset Comparison") and associated WGS data availability numbers. Also produces the genetic diversity comparison (global GWAS vs. *All of Us*) shown in **Figure 1** ("Overview of Phenomic and Genomic Analyses Workflow in the *All of Us* Research Program") and srWGS numbers referenced in the figure. |
 | `05_pharmacogenomic_data_query_v9.ipynb` | Standard | Generates **Supplementary Table 5** ("Subset of Available *All of Us* Pharmacogenetic Data"). |
-| `06.1_prs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes the height polygenic risk score (PRS) used in **Figure 5** ("Typical Workflow for Height PRS Calculation and Validation using Measured Height in *All of Us* Participants"). |
-| `06.2_prs_height_plot_v9.ipynb` | Standard | Generates the PRS plots for **Figure 5**, using output from `06.1_prs_height_calculation_v9.ipynb` and `External_files/height_prs.tsv`. |
-> **Note:** Notebooks `03.1`–`03.4` together produce **Figure 3**, comparing Data Explorer-based (formerly Cohort Builder) and user-written SQL-based approaches to phenotype hypothyroidism cases and controls and perform downstream GWAS for comparison between the two approaches. Run them in numerical order, because each notebook reads cohort or intermediate files that the earlier ones write to the workspace bucket.
+| `06.1_prs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes the height polygenic risk score (PRS) with AoUPRS, using the PRS weights in `External_files/height_prs.tsv`, for **Figure 5** ("Typical Workflow for Height PRS Calculation and Validation using Measured Height in *All of Us* Participants"). |
+| `06.2_prs_height_plot_v9.ipynb` | Standard | Generates the PRS plots and regression results for **Figure 5**, using the scores from `06.1_prs_height_calculation_v9.ipynb` and the within-ancestry PCs from `03.3_within_ancestry_pcs_v9.ipynb`, so run `03.3` and `06.1` first. |
+> **Note:** Notebooks `03.1`–`03.5` together produce **Figure 3**, comparing Data Explorer-based (formerly Cohort Builder) and user-written SQL-based approaches to phenotype hypothyroidism cases and controls and perform downstream GWAS for comparison between the two approaches. Run them in numerical order, because each notebook reads cohort or intermediate files that the earlier ones write to the workspace bucket. The hand-offs between them are:
+>
+> 1. `03.1` writes the filtered Data Explorer cohort to `<bucket>/data_explorer_cohort/filtered_cohort.tsv`. `03.2` (cohort overlap) and `03.4` (GWAS) read the Data Explorer cohort from `<bucket>/hypothyroid_gwas/cohorts/data_explorer.tsv`, so copy the file there first (for example, `gsutil cp $WORKSPACE_BUCKET/data_explorer_cohort/filtered_cohort.tsv $WORKSPACE_BUCKET/hypothyroid_gwas/cohorts/data_explorer.tsv`).
+> 2. `03.2` writes the SQL cohort to `<bucket>/hypothyroid_gwas/cohorts/manual_sql.tsv`.
+> 3. `03.3` reads a combined cohort and writes within-ancestry PCs to `<bucket>/pca/within_ancestry_pcs_full_cohort.tsv`.
+> 4. `03.4` is run **twice**, once per cohort. As provided, `cohort_file` points to `manual_sql.tsv` and `run_id` is `manual_sql_gwas`. For the second run, change `cohort_file` to `data_explorer.tsv` and set `run_id = "data_explorer_gwas"`. Results are written to `<bucket>/hypothyroid_gwas/<run_id>/`.
+> 5. `03.5` reads the two meta-analysis result folders (`manual_sql_gwas` and `data_explorer_gwas`) and plots them.
 
-The `scripts/` folder holds the shell scripts that `03.3_within_ancestry_pcs_v9.ipynb` submits to its `dsub` jobs (`run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, `run_pca.sh`). The notebook writes these files itself (`%%writefile scripts/...`), so the copies here are for reference; `03.4_gwas_hypothyroidism_v9.ipynb` likewise writes its own scripts at run time.
+The `scripts/` folder holds the shell scripts that the GWAS notebooks submit to their `dsub` jobs. The notebooks write these files themselves (`%%writefile scripts/...`), so the copies here are for reference:
+
+- `03.3_within_ancestry_pcs_v9.ipynb`: `run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, and `run_pca.sh`.
+- `03.4_gwas_hypothyroidism_v9.ipynb`: `subset_pruned_genotypes.sh`, `prepare_saige_test_genotypes.sh`, `run_saige_null_model.sh`, `run_saige_test.sh`, and `run_metal.sh`.
 ### Running the notebooks
+**Getting the code into your workspace.** Clone this repository into your Researcher Workbench Jupyter environment at `/home/jupyter/repos/Practical_considerations_in_all_of_us/` (for example, `git clone https://github.com/sbgoleva/Practical_considerations_in_all_of_us.git` from a terminal in `/home/jupyter/repos/`). Notebooks `03.1`–`03.5` call the setup and summary scripts, and `03.3` reads `high-LD-regions-hg38-GRCh38.bed`, by this absolute path. If you clone elsewhere, update those paths. The other notebooks use relative paths (`./00.0_setup_workspace_env.py`, `../External_files/`), so open them from the `Notebooks/` folder of the clone. On a Dataproc environment, clone the repository the same way and run the Hail notebooks from its `Notebooks/` folder.
+
+**Extra packages.** `06.1` installs `AoUPRS` itself. `03.5` imports `gwaslab` but does not install it, so run `pip install gwaslab` first if it is not already in your environment. Package versions actually used are printed by `00.1_run_summary.py` and reported in Supplementary Table 8.
+
 Each notebook starts and ends with a short shared script, kept in the same folder as the notebooks:
 
 - `00.0_setup_workspace_env.py` — run in the first cell with `%run -i ./00.0_setup_workspace_env.py`. It finds the workspace's Google project, bucket, and CDR automatically (setting `GOOGLE_CLOUD_PROJECT`, `WORKSPACE_BUCKET`, `WORKSPACE_CDR`, and `WORKSPACE_DIR`), sets `ARTIFACT_REGISTRY_DOCKER_REPO` (the *All of Us* Google Artifact Registry remote repository from which the GWAS notebooks pull Docker images; see [Using Docker Images on the Workbench](https://support.researchallofus.org/hc/en-us/articles/21179878475028-Using-Docker-Images-on-the-Workbench)), starts a runtime timer, and prints the CDR release, environment type, Python version, and machine resources. Project and bucket names are not printed. In the Standard environment it also upgrades `google-api-core`, `grpcio`, and `protobuf` if they are too old for the preinstalled Google packages; if it asks you to restart the kernel, restart and run the notebook again. These upgrades are skipped on Dataproc, whose image is pinned differently.
@@ -43,7 +60,7 @@ The values printed by these two scripts (CDR release, environment type, Python v
 **Cloud environments.** Two kinds of cloud environment are used, as indicated in the **Environment** column above:
 
 - **Standard** — a regular Jupyter cloud environment (single virtual machine). Notebooks that query BigQuery, run Python analyses, or plot results use this, as do the GWAS notebooks (`03.3` and `03.4`), which launch their compute-intensive steps as separate `dsub` batch jobs rather than running them on the notebook machine.
-- **Dataproc (Spark)** — a Dataproc cluster is **required** only for the two notebooks that use [Hail](https://hail.is/) to read the srWGS Hail MatrixTable/VariantDataset: `04_srWGS_callset_query_v9.ipynb` and `06.1_prs_height_calculation_v9.ipynb`. Hail cannot run in the standard environment. When you create the Dataproc environment, select Hail under the software to install. We used the default configuration except for a larger master node: master n2-standard-4 (500 GB), two primary n2-standard-4 workers (500 GB each), no secondary workers, Spark 3.5.3, and Hail 0.2.135.
+- **Dataproc (Spark)** — a Dataproc cluster is **required** only for the two notebooks that use [Hail](https://hail.is/) to read the srWGS Hail MatrixTable/VariantDataset: `04_srWGS_callset_query_v9.ipynb` and `06.1_prs_height_calculation_v9.ipynb`. Hail cannot run in the standard environment. When you create the Dataproc environment, select Hail under the software to install. We used Spark 3.5.3 and Hail 0.2.135.
 
 The remaining notebooks do not need a Dataproc cluster and were run in the Standard environment, which is typically less expensive and consistent with *All of Us* guidance to use Dataproc only when a Spark-based tool such as Hail is needed. We therefore recommend creating a Dataproc cluster only for the two Hail-based notebooks.
 
@@ -57,12 +74,13 @@ The remaining notebooks do not need a Dataproc cluster and were run in the Stand
 Contains supporting files required to run certain notebooks. Each file's generation is documented within the notebook that uses it. Notebook 02 reads its two ZIP3 files from `External_files/` (or from the notebook's own folder if you upload them next to it).
 | File | Used by | Description |
 |---|---|---|
-| `height_prs.tsv` | `06.2_prs_height_plot_v9.ipynb` | Height PRS scores used for the PRS plotting script |
+| `height_prs.tsv` | `06.1_prs_height_calculation_v9.ipynb` | Height PRS variant weights (about 40 MB). Upload to `<WORKSPACE_DIR>/mhdata/mhdata4/height_prs.tsv` in your workspace before running `06.1`; the notebook converts it to the weight table AoUPRS reads |
+| `high-LD-regions-hg38-GRCh38.bed` | `03.3_within_ancestry_pcs_v9.ipynb` | High-LD regions (GRCh38) excluded before LD pruning and PCA |
 | `zip3_population_density_2014_2023.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Population density by 3-digit ZIP code |
 | `zip3_year_light_med_heavy_2014_2025.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Wildfire smoke exposure data by 3-digit ZIP code and year |
 
 ## Maintenance and versioning
-The notebooks in this repository were run against CDR v9, and the tagged release cited in the manuscript is archived on Zenodo (see the top of this page for the DOI). When new CDR versions are released, required changes to the notebooks will be tracked through [GitHub Issues](https://github.com/sbgoleva/Practical_considerations_in_all_of_us/issues). If a notebook fails or gives different results on a newer CDR, please open an issue and include the CDR version and environment type.
+The notebooks in this repository were run against CDR v9, and the tagged release cited in the manuscript is archived on Zenodo. When new CDR versions are released, required changes to the notebooks will be tracked through [GitHub Issues](https://github.com/sbgoleva/Practical_considerations_in_all_of_us/issues). If a notebook fails or gives different results on a newer CDR, please open an issue and include the CDR version and environment type.
 
 ## License
 GPL-3.0
