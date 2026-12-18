@@ -23,24 +23,24 @@ Notebooks are numbered in the order their outputs first appear in the manuscript
 | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Standard | Generates **Figure 2B** ("Data Availability and Geographic Distribution of *All of Us* Participants" — panel B: geographic distribution of participants and linking external wildfire smoke exposure data). |
 | `03.1_data_explorer_phenotyping_hypothyroidism_v9.ipynb` | Standard | Data Explorer-generated case-control cohort phenotyping algorithm implementation for primary autoimmune hypothyroidism. Contributes to **Figure 3** ("Comparison of Data Explorer- and SQL-Based Phenotyping and GWAS Results for Primary Autoimmune Hypothyroidism"). |
 | `03.2_sql_phenotyping_hypothyroidism_v9.ipynb` | Standard | User-written SQL case-control cohort phenotyping algorithm implementation for primary autoimmune hypothyroidism. Contributes to **Figure 3**. |
-| `03.3_within_ancestry_pcs_v9.ipynb` | Standard | Calculates within-ancestry principal components (variant and sample QC, LD pruning, and FlashPCA2) used as GWAS covariates. The compute-intensive steps are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
-| `03.4_gwas_hypothyroidism_v9.ipynb` | Standard | Runs the GWAS for the hypothyroidism phenotype in both Data Explorer and SQL cohorts: ancestry-specific association testing with SAIGE, followed by meta-analysis across ancestries with METAL. Jobs are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
+| `03.3_within_genetic_similarity_group_pcs_v9.ipynb` | Standard | Calculates principal components within each genetic similarity group (variant and sample QC, LD pruning, and FlashPCA2) used as GWAS covariates. The compute-intensive steps are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
+| `03.4_gwas_hypothyroidism_v9.ipynb` | Standard | Runs the GWAS for the hypothyroidism phenotype in both Data Explorer and SQL cohorts: association testing within each genetic similarity group with SAIGE, followed by meta-analysis across groups with METAL. Jobs are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
 | `03.5_plot_cohort_comparison_and_gwas_v9.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Manhattan plots, identifying top peaks) using gwaslab. Generates the plots used in **Figure 3**. |
 | `04_srWGS_callset_query_v9.ipynb` | **Dataproc (Spark)** | Generates data used in **Table 2** ("*All of Us* Short-Read Whole Genome Sequencing (srWGS) Callset Comparison") and associated WGS data availability numbers. Also produces the genetic diversity comparison (global GWAS vs. *All of Us*) shown in **Figure 1** ("Overview of Phenomic and Genomic Analyses Workflow in the *All of Us* Research Program") and srWGS numbers referenced in the figure. |
 | `05_pharmacogenomic_data_query_v9.ipynb` | Standard | Generates **Supplementary Table 5** ("Subset of Available *All of Us* Pharmacogenetic Data"). |
 | `06.1_prs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes the height polygenic risk score (PRS) with AoUPRS, using the PRS weights in `External_files/height_prs.tsv`, for **Figure 5** ("Typical Workflow for Height PRS Calculation and Validation using Measured Height in *All of Us* Participants"). |
-| `06.2_prs_height_plot_v9.ipynb` | Standard | Generates the PRS plots and regression results for **Figure 5**, using the scores from `06.1_prs_height_calculation_v9.ipynb` and the within-ancestry PCs from `03.3_within_ancestry_pcs_v9.ipynb`, so run `03.3` and `06.1` first. |
+| `06.2_prs_height_plot_v9.ipynb` | Standard | Generates the PRS plots and regression results for **Figure 5**, using the scores from `06.1_prs_height_calculation_v9.ipynb` and the within-group PCs from `03.3_within_genetic_similarity_group_pcs_v9.ipynb`, so run `03.3` and `06.1` first. |
 > **Note:** Notebooks `03.1`–`03.5` together produce **Figure 3**, comparing Data Explorer-based (formerly Cohort Builder) and user-written SQL-based approaches to phenotype hypothyroidism cases and controls and perform downstream GWAS for comparison between the two approaches. Run them in numerical order, because each notebook reads cohort or intermediate files that the earlier ones write to the workspace bucket. The hand-offs between them are:
 >
 > 1. `03.1` writes the filtered Data Explorer cohort to `<bucket>/data_explorer_cohort/filtered_cohort.tsv`. `03.2` (cohort overlap) and `03.4` (GWAS) read the Data Explorer cohort from `<bucket>/hypothyroid_gwas/cohorts/data_explorer.tsv`, so copy the file there first (for example, `gsutil cp $WORKSPACE_BUCKET/data_explorer_cohort/filtered_cohort.tsv $WORKSPACE_BUCKET/hypothyroid_gwas/cohorts/data_explorer.tsv`).
 > 2. `03.2` writes the SQL cohort to `<bucket>/hypothyroid_gwas/cohorts/manual_sql.tsv`.
-> 3. `03.3` reads a combined cohort and writes within-ancestry PCs to `<bucket>/pca/within_ancestry_pcs_full_cohort.tsv`.
+> 3. `03.3` reads a combined cohort and writes within-group PCs to `<bucket>/pca/within_similarity_group_pcs_full_cohort.tsv`.
 > 4. `03.4` is run **twice**, once per cohort. As provided, `cohort_file` points to `manual_sql.tsv` and `run_id` is `manual_sql_gwas`. For the second run, change `cohort_file` to `data_explorer.tsv` and set `run_id = "data_explorer_gwas"`. Results are written to `<bucket>/hypothyroid_gwas/<run_id>/`.
 > 5. `03.5` reads the two meta-analysis result folders (`manual_sql_gwas` and `data_explorer_gwas`) and plots them.
 
 The `scripts/` folder holds the shell scripts that the GWAS notebooks submit to their `dsub` jobs. The notebooks write these files themselves (`%%writefile scripts/...`), so the copies here are for reference:
 
-- `03.3_within_ancestry_pcs_v9.ipynb`: `run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, and `run_pca.sh`.
+- `03.3_within_genetic_similarity_group_pcs_v9.ipynb`: `run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, and `run_pca.sh`.
 - `03.4_gwas_hypothyroidism_v9.ipynb`: `subset_pruned_genotypes.sh`, `prepare_saige_test_genotypes.sh`, `run_saige_null_model.sh`, `run_saige_test.sh`, and `run_metal.sh`.
 ### Running the notebooks
 **Getting the code into your workspace.** Clone this repository into your Researcher Workbench Jupyter environment at `/home/jupyter/repos/Practical_considerations_in_all_of_us/` (for example, `git clone https://github.com/sbgoleva/Practical_considerations_in_all_of_us.git` from a terminal in `/home/jupyter/repos/`). Notebooks `03.1`–`03.5` call the setup and summary scripts, and `03.3` reads `high-LD-regions-hg38-GRCh38.bed`, by this absolute path. If you clone elsewhere, update those paths. The other notebooks use relative paths (`./00.0_setup_workspace_env.py`, `../External_files/`), so open them from the `Notebooks/` folder of the clone. On a Dataproc environment, clone the repository the same way and run the Hail notebooks from its `Notebooks/` folder.
@@ -75,12 +75,24 @@ Contains supporting files required to run certain notebooks. Each file's generat
 | File | Used by | Description |
 |---|---|---|
 | `height_prs.tsv` | `06.1_prs_height_calculation_v9.ipynb` | Height PRS variant weights (about 40 MB). Upload to `<WORKSPACE_DIR>/mhdata/mhdata4/height_prs.tsv` in your workspace before running `06.1`; the notebook converts it to the weight table AoUPRS reads |
-| `high-LD-regions-hg38-GRCh38.bed` | `03.3_within_ancestry_pcs_v9.ipynb` | High-LD regions (GRCh38) excluded before LD pruning and PCA |
+| `high-LD-regions-hg38-GRCh38.bed` | `03.3_within_genetic_similarity_group_pcs_v9.ipynb` | High-LD regions (GRCh38) excluded before LD pruning and PCA |
 | `zip3_population_density_2014_2023.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Population density by 3-digit ZIP code |
 | `zip3_year_light_med_heavy_2014_2025.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Wildfire smoke exposure data by 3-digit ZIP code and year |
 
 ## Maintenance and versioning
 The notebooks in this repository were run against CDR v9, and the tagged release cited in the manuscript is archived on Zenodo. When new CDR versions are released, required changes to the notebooks will be tracked through [GitHub Issues](https://github.com/sbgoleva/Practical_considerations_in_all_of_us/issues). If a notebook fails or gives different results on a newer CDR, please open an issue and include the CDR version and environment type.
+
+### Terminology: genetic similarity groups
+In the manuscript and in the notebook comments, we refer to participants' genetic groupings as **genetic similarity groups**, following the National Academies of Sciences, Engineering, and Medicine (NASEM) recommendations on population descriptors in genetics research. These groups describe a participant's genetic similarity to reference samples. They are not race, ethnicity, geographic origin, or discrete biological groups, and self-identified race and ethnicity (survey-reported social categories) are a separate descriptor that is not used for the genetic analyses in this repository.
+
+*All of Us* documentation and data files use the term "genetic ancestry" for the same thing (for example, the "ancestry prediction" auxiliary file, "genetic ancestry groups," and the `ancestry_preds.tsv` file). Some variable, field, and file names in the notebooks therefore keep this nomenclature (for example, `ancestry_pred`, `ancestry_pred_other`, `ancestry_preds.tsv`, and variables such as `ancestry_path` and `run_ancestry_filter`) so that they match the *All of Us* data. In this repository, "ancestry" in a field or variable name and "genetic similarity group" in a comment or description refer to the same grouping.
+
+**How the groups are defined.** Within the "ancestry prediction" auxiliary file, *All of Us* provides the output of a random forest classifier trained on the first 16 principal components of Human Genome Diversity Project (HGDP) and 1000 Genomes reference samples (n = 3,942). The classifier yields a probability of similarity to each of six reference groups: 1KGP-HGDP-AFR-like (African), AMR-like (Americas), EAS-like (East Asian), EUR-like (European), MID-like (Middle Eastern), and SAS-like (South Asian). The notebooks abbreviate these as AFR, AMR, EAS, EUR, MID, and SAS (or EUR-like, AFR-like, and so on in the manuscript text).
+
+- `ancestry_pred` assigns every participant to the most similar of the six groups. **Ancestry_pred is the field used in our genetic analyses to determine genetic similarity groups**, because it retains all participants. The groups still include admixed individuals and individuals with intermediate similarity.
+- `ancestry_pred_other` additionally labels participants as "remaining individuals" when no group's probability exceeds 0.75 (7.5% of srWGS participants in CDR v9).
+
+For the full description, see the "Population substructure" section of the manuscript and the Supplementary Note.
 
 ## License
 GPL-3.0
