@@ -1,5 +1,5 @@
 # Practical Considerations for Phenomic and Genomic Analyses in the *All of Us* Research Program
-This repository accompanies the manuscript *"Practical Considerations for Phenomic and Genomic Analyses in the All of Us Research Program"* and contains code examples demonstrating analytical workflows in the *All of Us* Researcher Workbench. A tagged release is archived on Zenodo: [version], DOI [DOI].
+This repository accompanies the manuscript *"Practical Considerations for Phenomic and Genomic Analyses in the All of Us Research Program"* and contains code examples demonstrating analytical workflows in the *All of Us* Researcher Workbench. 
 
 ## Repository Structure
 ```
@@ -24,8 +24,8 @@ Notebooks are numbered in the order their outputs first appear in the manuscript
 | `03.1_data_explorer_phenotyping_hypothyroidism_v9.ipynb` | Standard | Data Explorer-generated case-control cohort phenotyping algorithm implementation for primary autoimmune hypothyroidism. Contributes to **Figure 3** ("Comparison of Data Explorer- and SQL-Based Phenotyping and GWAS Results for Primary Autoimmune Hypothyroidism"). |
 | `03.2_sql_phenotyping_hypothyroidism_v9.ipynb` | Standard | User-written SQL case-control cohort phenotyping algorithm implementation for primary autoimmune hypothyroidism. Contributes to **Figure 3**. |
 | `03.3_within_genetic_similarity_group_pcs_v9.ipynb` | Standard | Calculates principal components within each genetic similarity group (variant and sample QC, LD pruning, and FlashPCA2) used as GWAS covariates. The compute-intensive steps are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
-| `03.4_gwas_hypothyroidism_v9.ipynb` | Standard | Runs the GWAS for the hypothyroidism phenotype in both Data Explorer and SQL cohorts: association testing within each genetic similarity group with SAIGE, followed by meta-analysis across groups with METAL. Jobs are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
-| `03.5_plot_cohort_comparison_and_gwas_v9.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Manhattan plots, identifying top peaks) using gwaslab. Generates the plots used in **Figure 3**. |
+| `03.4_gwas_hypothyroidism_v9.ipynb` | Standard | Runs the GWAS for the hypothyroidism phenotype in both Data Explorer and SQL cohorts: association testing within each genetic similarity group with SAIGE, followed by meta-analysis across groups with METAL, and a post hoc Hardy-Weinberg equilibrium (HWE) assessment. Jobs are submitted as `dsub` batch jobs from the Standard environment. Contributes to **Figure 3**. |
+| `03.5_plot_cohort_comparison_and_gwas_v9.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Manhattan plots, identifying top peaks) using gwaslab, and annotates lead SNPs that show HWE deviations. Generates the plots used in **Figure 3**. |
 | `04_srWGS_callset_query_v9.ipynb` | **Dataproc (Spark)** | Generates data used in **Table 2** ("*All of Us* Short-Read Whole Genome Sequencing (srWGS) Callset Comparison") and associated WGS data availability numbers. Also produces the genetic diversity comparison (global GWAS vs. *All of Us*) shown in **Figure 1** ("Overview of Phenomic and Genomic Analyses Workflow in the *All of Us* Research Program") and srWGS numbers referenced in the figure. |
 | `05_pharmacogenomic_data_query_v9.ipynb` | Standard | Generates **Supplementary Table 5** ("Subset of Available *All of Us* Pharmacogenetic Data"). |
 | `06.1_prs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes the height polygenic risk score (PRS) with AoUPRS, using the PRS weights in `External_files/height_prs.tsv`, for **Figure 5** ("Typical Workflow for Height PRS Calculation and Validation using Measured Height in *All of Us* Participants"). |
@@ -36,12 +36,14 @@ Notebooks are numbered in the order their outputs first appear in the manuscript
 > 2. `03.2` writes the SQL cohort to `<bucket>/hypothyroid_gwas/cohorts/manual_sql.tsv`.
 > 3. `03.3` reads a combined cohort and writes within-group PCs to `<bucket>/pca/within_similarity_group_pcs_full_cohort.tsv`.
 > 4. `03.4` is run **twice**, once per cohort. As provided, `cohort_file` points to `manual_sql.tsv` and `run_id` is `manual_sql_gwas`. For the second run, change `cohort_file` to `data_explorer.tsv` and set `run_id = "data_explorer_gwas"`. Results are written to `<bucket>/hypothyroid_gwas/<run_id>/`.
-> 5. `03.5` reads the two meta-analysis result folders (`manual_sql_gwas` and `data_explorer_gwas`) and plots them.
+> 5. `03.5` reads the two meta-analysis result folders (`manual_sql_gwas` and `data_explorer_gwas`) and plots them. It also reads the per-chromosome HWE results (`<run_id>/hwe/`) from both runs.
+
+**Hardy-Weinberg equilibrium assessment.** To flag associations that could be driven by technical artifacts, `03.4` runs exact HWE tests (PLINK 2 `--hardy`) on the GWAS test genotypes, separately for each genetic similarity group and chromosome, using controls only for binary traits. `03.5` then annotates any lead SNP with HWE *P* < 1 × 10⁻¹⁵ in any group or cohort in `gwas_comparison.csv`. Variants are flagged for review, not removed.
 
 The `scripts/` folder holds the shell scripts that the GWAS notebooks submit to their `dsub` jobs. The notebooks write these files themselves (`%%writefile scripts/...`), so the copies here are for reference:
 
 - `03.3_within_genetic_similarity_group_pcs_v9.ipynb`: `run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, and `run_pca.sh`.
-- `03.4_gwas_hypothyroidism_v9.ipynb`: `subset_pruned_genotypes.sh`, `prepare_saige_test_genotypes.sh`, `run_saige_null_model.sh`, `run_saige_test.sh`, and `run_metal.sh`.
+- `03.4_gwas_hypothyroidism_v9.ipynb`: `subset_pruned_genotypes.sh`, `prepare_saige_test_genotypes.sh`, `run_saige_null_model.sh`, `run_saige_test.sh`, `run_metal.sh`, and `calculate_hwe.sh`.
 ### Running the notebooks
 **Getting the code into your workspace.** Clone this repository into your Researcher Workbench Jupyter environment at `/home/jupyter/repos/Practical_considerations_in_all_of_us/` (for example, `git clone https://github.com/sbgoleva/Practical_considerations_in_all_of_us.git` from a terminal in `/home/jupyter/repos/`). Notebooks `03.1`–`03.5` call the setup and summary scripts, and `03.3` reads `high-LD-regions-hg38-GRCh38.bed`, by this absolute path. If you clone elsewhere, update those paths. The other notebooks use relative paths (`./00.0_setup_workspace_env.py`, `../External_files/`), so open them from the `Notebooks/` folder of the clone. On a Dataproc environment, clone the repository the same way and run the Hail notebooks from its `Notebooks/` folder.
 
