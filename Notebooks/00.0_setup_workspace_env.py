@@ -14,7 +14,7 @@ It sets, for the current All of Us Researcher Workbench workspace:
                            Docker images on the Workbench (environment variable
                            only; used by the GWAS notebooks)
 and it starts a wall-clock timer (_NB_START) and prints the machine you are
-running on, so the run can be reported (see Supplementary Table 8).
+running on, so the run can be reported (see Supplementary Table 9).
 
 Usage, as the first line of the first code cell of a notebook (the script sits
 next to the notebooks in Notebooks/). Use -i so the script runs in the notebook's
