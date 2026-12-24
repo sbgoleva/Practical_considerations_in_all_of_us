@@ -11,7 +11,7 @@ run_log="$workdir/metal.log"
 mapfile -t study_vars < <(compgen -A variable STUDY_ | sort)
 
 if (( ${#study_vars[@]} < 2 )); then
-    echo "At least two ancestry-specific input files are required" >&2
+    echo "At least two group-specific input files are required" >&2
     exit 1
 fi
 
@@ -85,6 +85,6 @@ done
 
 printf 'complete\n' > "$OUTPUT_DONE"
 
-printf 'METAL completed using %s ancestry files and produced %s variants\n' \
+printf 'METAL completed using %s group files and produced %s variants\n' \
     "${#study_vars[@]}" \
     "$(( $(wc -l < "$OUTPUT_FILE") - 1 ))" | tee -a "$OUTPUT_LOG"
