@@ -44,8 +44,9 @@ The `scripts/` folder holds the shell scripts that the GWAS notebooks submit to 
 
 - `03.3_within_genetic_similarity_group_pcs_v9.ipynb`: `run_variant_prep.sh`, `run_ld_prune.sh`, `merge_pruned_genotypes.sh`, and `run_pca.sh`.
 - `03.4_gwas_hypothyroidism_v9.ipynb`: `subset_pruned_genotypes.sh`, `prepare_saige_test_genotypes.sh`, `run_saige_null_model.sh`, `run_saige_test.sh`, `run_metal.sh`, and `calculate_hwe.sh`.
+  
 ### Running the notebooks
-**Getting the code into your workspace.** Clone this repository into your Researcher Workbench Jupyter environment at `/home/jupyter/repos/Practical_considerations_in_all_of_us/`. Notebooks `03.1`–`03.5` call the setup and summary scripts, and `03.3` reads `high-LD-regions-hg38-GRCh38.bed`, by this absolute path. If you clone elsewhere, update those paths. The other notebooks use relative paths (`./00.0_setup_workspace_env.py`, `../External_files/`), so open them from the `Notebooks/` folder of the clone. On a Dataproc environment, clone the repository the same way and run the Hail notebooks from its `Notebooks/` folder.
+**Getting the code into your workspace.** Add this repository to your *All of Us* workspace in the **Apps** tab (**+ Add repository** in the **Git repositories** box) so that it is cloned automatically into your apps and you can manage the source code there (see [Git integrations with cloud apps](https://support.workbench.verily.com/docs/guides/cloud_apps/git_integrations/)). The repository is cloned to `~/repos/` in any app created after it has been added. Run all notebooks from the `Notebooks/` folder of the clone: `~/repos/[specified_repo_name]/Notebooks/`.
 
 **Extra packages.** `06.1` installs `AoUPRS` itself. `03.5` imports `gwaslab` but does not install it, so run `pip install gwaslab` first if it is not already in your environment. Package versions actually used are printed by `00.1_run_summary.py` and reported in Supplementary Table 9.
 
