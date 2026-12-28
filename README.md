@@ -77,10 +77,17 @@ The remaining notebooks do not need a Dataproc cluster and were run in the Stand
 Contains supporting files required to run certain notebooks. Each file's generation is documented within the notebook that uses it. Notebook 02 reads its two ZIP3 files from `External_files/` (or from the notebook's own folder if you upload them next to it).
 | File | Used by | Description |
 |---|---|---|
-| `height_prs.tsv` | `06.1_prs_height_calculation_v9.ipynb` | Height PRS variant weights (about 40 MB). Upload to `<WORKSPACE_DIR>/mhdata/mhdata4/height_prs.tsv` in your workspace before running `06.1`; the notebook converts it to the weight table AoUPRS reads |
+| `height_prs.tsv` | `06.1_prs_height_calculation_v9.ipynb` | Height PRS variant weights (about 40 MB; see below). `06.1` reads it from `External_files/` (or from the notebook's own folder if you upload it next to it) and converts it to the weight table AoUPRS reads |
 | `high-LD-regions-hg38-GRCh38.bed` | `03.3_within_genetic_similarity_group_pcs_v9.ipynb` | High-LD regions (GRCh38) excluded before LD pruning and PCA |
 | `zip3_population_density_2014_2023.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Population density by 3-digit ZIP code |
 | `zip3_year_light_med_heavy_2014_2025.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Wildfire smoke exposure data by 3-digit ZIP code and year |
+
+#### Height PRS weights (`height_prs.tsv`)
+- **Source GWAS:** height GWAS summary statistics from Yengo, L. et al. A saturated map of common genetic variants associated with human height. *Nature* **610**, 704–712 (2022), https://doi.org/10.1038/s41586-022-05275-y (n = 2,200,007 individuals from multiple genetic similarity groups; 1,374,455 variants).
+- **Derivation method:** SBayesRC (Zheng, Z. et al. *Nat. Genet.* **56**, 767–777 (2024), https://doi.org/10.1038/s41588-024-01704-y), run with the UK Biobank HapMap3 European LD reference panel and baseline 2.2 functional annotations.
+- **Genome build:** GRCh38.
+- **Format:** tab-separated, with columns `chr`, `bp`, `effect_allele`, `noneffect_allele`, and `weight`.
+- **Variants:** the file has 1,154,522 rows with SBayesRC weights. Of these, 1,047,905 have a chromosome and position and are passed to AoUPRS; `06.1` drops the remaining 106,617.
 
 ## Maintenance and versioning
 The notebooks in this repository were run against CDR v9 (C2025Q4R6), and the tagged release cited in the manuscript is archived on Zenodo. When new CDR versions are released, required changes to the notebooks will be tracked through [GitHub Issues](https://github.com/sbgoleva/Practical_considerations_in_all_of_us/issues). If a notebook fails or gives different results on a newer CDR, please open an issue and include the CDR version and environment type.
