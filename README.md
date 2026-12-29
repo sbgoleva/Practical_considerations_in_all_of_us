@@ -10,7 +10,7 @@ Practical_considerations_in_all_of_us/
 │   ├── *.ipynb
 │   └── scripts/
 └── External_files/
-    ├── height_prs.tsv
+    ├── height_pgs.tsv
     ├── high-LD-regions-hg38-GRCh38.bed
     ├── zip3_population_density_2014_2023.csv
     └── zip3_year_light_med_heavy_2014_2025.csv
@@ -28,8 +28,8 @@ Notebooks are numbered in the order their outputs first appear in the manuscript
 | `03.5_plot_cohort_comparison_and_gwas_v9.ipynb` | Standard | Plots Data Explorer and SQL cohort comparisons and GWAS results (i.e., beta comparison scatter plot, Miami plots, identifying top peaks) using gwaslab, and annotates lead SNPs that show HWE deviations. Generates the plots used in **Figure 3B/C** and contributes to **Supplementary Table 4**. |
 | `04_srWGS_callset_query_v9.ipynb` | **Dataproc (Spark)** | Generates data used in **Table 2** ("*All of Us* Short-Read Whole Genome Sequencing (srWGS) Callset Comparison") and associated WGS data availability numbers. Also produces the genetic diversity comparison (global GWAS vs. *All of Us*) shown in **Figure 1** ("Overview of Phenomic and Genomic Analyses Workflow in the *All of Us* Research Program") and srWGS numbers referenced in the figure. The *All of Us* percentage in the diversity comparison is the share of srWGS participants not assigned to the EUR-like group in `ancestry_pred_other`, so it includes "remaining individuals". The global GWAS percentage (non-European, GWAS Diversity Monitor) uses different categories, so the two are not directly comparable. |
 | `05_pharmacogenomic_data_query_v9.ipynb` | Standard | Generates **Supplementary Table 6** ("Subset of Available *All of Us* Pharmacogenetic Data"). |
-| `06.1_prs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes the height polygenic risk score (PRS) with AoUPRS, using the PRS weights in `External_files/height_prs.tsv`, for **Figure 5B** ("Typical Workflow for Height PRS Calculation and Validation using Measured Height in *All of Us* Participants"). |
-| `06.2_prs_height_plot_v9.ipynb` | Standard | Generates the PRS plots and regression results for **Figure 5B** and **Supplementary Table 7** (variance in measured height explained by the PRS), using the scores from `06.1_prs_height_calculation_v9.ipynb` and the within-group PCs from `03.3_within_genetic_similarity_group_pcs_v9.ipynb`, so run `03.3` and `06.1` first. |
+| `06.1_pgs_height_calculation_v9.ipynb` | **Dataproc (Spark)** | Computes height polygenic scores (PGS) with AoUPRS, using the PGS weights in `External_files/height_pgs.tsv`, for **Figure 5B** ("Typical Workflow for Height PGS Calculation and Validation using Measured Height in *All of Us* Participants"). |
+| `06.2_pgs_height_plot_v9.ipynb` | Standard | Generates the PGS plots and regression results for **Figure 5B** and **Supplementary Table 7** (variance in measured height explained by the PGS), using the scores from `06.1_pgs_height_calculation_v9.ipynb` and the within-group PCs from `03.3_within_genetic_similarity_group_pcs_v9.ipynb`, so run `03.3` and `06.1` first. |
 > **Note:** Notebooks `03.1`–`03.5` together produce **Figure 3**, comparing Data Explorer-based (formerly Cohort Builder) and user-written SQL-based approaches to phenotype hypothyroidism cases and controls and perform downstream GWAS for comparison between the two approaches. Run them in numerical order, because each notebook reads cohort or intermediate files that the earlier ones write to the workspace bucket. The hand-offs between them are:
 >
 > 1. `03.1` writes the final Data Explorer cohort, including `age_at_last_ehr`, to `<bucket>/hypothyroid_gwas/cohorts/data_explorer.tsv`. `03.2` (cohort overlap) and `03.4` (GWAS) read this file directly. 
@@ -63,7 +63,7 @@ The values printed by these two scripts (CDR release, environment type, Python v
 **Cloud environments.** Two kinds of cloud environment are used, as indicated in the **Environment** column above:
 
 - **Standard** — a regular Jupyter cloud environment (single virtual machine). Notebooks that query BigQuery, run Python analyses, or plot results use this, as do the GWAS notebooks (`03.3` and `03.4`), which launch their compute-intensive steps as separate `dsub` batch jobs rather than running them on the notebook machine.
-- **Dataproc (Spark)** — a Dataproc cluster is **required** only for the two notebooks that use [Hail](https://hail.is/) to read the srWGS Hail MatrixTable/VariantDataset: `04_srWGS_callset_query_v9.ipynb` and `06.1_prs_height_calculation_v9.ipynb`. Hail cannot run in the standard environment. When you create the Dataproc environment, select Hail under the software to install. We used Spark 3.5.3 and Hail 0.2.135.
+- **Dataproc (Spark)** — a Dataproc cluster is **required** only for the two notebooks that use [Hail](https://hail.is/) to read the srWGS Hail MatrixTable/VariantDataset: `04_srWGS_callset_query_v9.ipynb` and `06.1_pgs_height_calculation_v9.ipynb`. Hail cannot run in the standard environment. When you create the Dataproc environment, select Hail under the software to install. We used Spark 3.5.3 and Hail 0.2.135.
 
 The remaining notebooks do not need a Dataproc cluster and were run in the Standard environment, which is typically less expensive and consistent with *All of Us* guidance to use Dataproc only when a Spark-based tool such as Hail is needed. We therefore recommend creating a Dataproc cluster only for the two Hail-based notebooks.
 
@@ -77,12 +77,12 @@ The remaining notebooks do not need a Dataproc cluster and were run in the Stand
 Contains supporting files required to run certain notebooks. Each file's generation is documented within the notebook that uses it. Notebook 02 reads its two ZIP3 files from `External_files/` (or from the notebook's own folder if you upload them next to it).
 | File | Used by | Description |
 |---|---|---|
-| `height_prs.tsv` | `06.1_prs_height_calculation_v9.ipynb` | Height PRS variant weights (about 40 MB; see below). `06.1` reads it from `External_files/` (or from the notebook's own folder if you upload it next to it) and converts it to the weight table AoUPRS reads |
+| `height_pgs.tsv` | `06.1_pgs_height_calculation_v9.ipynb` | Height PGS variant weights (about 40 MB; see below). `06.1` reads it from `External_files/` (or from the notebook's own folder if you upload it next to it) and converts it to the weight table AoUPRS reads |
 | `high-LD-regions-hg38-GRCh38.bed` | `03.3_within_genetic_similarity_group_pcs_v9.ipynb` | High-LD regions (GRCh38) excluded before LD pruning and PCA |
 | `zip3_population_density_2014_2023.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Population density by 3-digit ZIP code |
 | `zip3_year_light_med_heavy_2014_2025.csv` | `02_geographic_distribution_and_wildfire_smoke_map_v9.ipynb` | Wildfire smoke exposure data by 3-digit ZIP code and year |
 
-#### Height PRS weights (`height_prs.tsv`)
+#### Height PGS weights (`height_pgs.tsv`)
 - **Source GWAS:** height GWAS summary statistics from Yengo, L. et al. A saturated map of common genetic variants associated with human height. *Nature* **610**, 704–712 (2022), https://doi.org/10.1038/s41586-022-05275-y (n = 2,200,007 individuals from multiple genetic similarity groups; 1,374,455 variants).
 - **Derivation method:** SBayesRC (Zheng, Z. et al. *Nat. Genet.* **56**, 767–777 (2024), https://doi.org/10.1038/s41588-024-01704-y), run with the UK Biobank HapMap3 European LD reference panel and baseline 2.2 functional annotations.
 - **Genome build:** GRCh38.
